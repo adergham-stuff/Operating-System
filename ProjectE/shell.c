@@ -1,5 +1,5 @@
 /* shell.c - Project D shell
- * Andrew Dergham, Mason Andrade, Chris Felumero
+ * Andrew Dergham, Mason Andrade, Chris Felumero, Omar Mahmoud(project E)
  *
  * All I/O goes through syscall() -> interrupt 0x21.
  * main() must stay the FIRST function in this file.

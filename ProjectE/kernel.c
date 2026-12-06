@@ -1,5 +1,5 @@
 /* kernel.c - Project E: Processes and Multitasking
- * Andrew Dergham, Mason Andrade, Chris Felumero
+ * Andrew Dergham, Mason Andrade, Chris Felumero , Omar Mahmoud(project E)
  */
 
 void printChar(char);
