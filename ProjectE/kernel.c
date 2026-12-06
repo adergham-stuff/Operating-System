@@ -19,7 +19,11 @@ Project E step 4 i think it needs more declares from functions in the other step
 using setKernalDataSegment();
 */
 void handleTimerInterrupt(int segment, int sp);
-
+int currentProcess = -1;
+int processStackPointer[8];
+int processActive[8];
+void executeOnRoids(char* name);
+void fillProcessTable();
 int main()
 {
     char shellname[6];
@@ -35,8 +39,10 @@ int main()
     shellname[5] = '\0';
 
     /* load and run the shell; this call never returns */
-    interrupt(0x21, 4, shellname, 0, 0);
-
+    fillProcessTable();
+    interrupt(0x21, 9, shellname, 0, 0);
+    makeTimerInterrupt(); // making sure shell is loaded before the scheduler starts looking
+    
     while (1) {}
     return 0;
 }
@@ -175,7 +181,7 @@ void executeProgram(char* name)
  * "shell" is built on the stack, NOT written as a string literal, because
  * literals live in the data segment of whichever program is running, and
  * that program has just ended. */
-void terminate()
+/*void terminate()
 {
     char shellname[6];
 
@@ -188,8 +194,17 @@ void terminate()
 
     executeProgram(shellname);
     while (1) {}                            /* shell missing: hang */
-}
+//}
+void terminate()
+{   
+    int dataseg;
+    dataseg = setKernelDataSegment();
+    processActive[currentProcess] = 0; // Mark the current process as inactive
+    restoreDataSegment(dataseg);
 
+    
+    while (1) {}                            /* shell missing: hang */
+}
 /* Interrupt 0x21 dispatcher.
  *   AX=0 print string     BX=string
  *   AX=1 read string      BX=buffer
@@ -221,6 +236,8 @@ void handleInterrupt21(int ax, int bx, int cx, int dx)
         deleteFile((char*)bx);
     else if (ax == 8)
         writeFile((char*)bx, (char*)cx, dx);
+    else if (ax == 9)
+        executeOnRoids((char*)bx);
     else
     {
         printChar('B'); printChar('a'); printChar('d'); printChar(' ');
@@ -308,7 +325,7 @@ void writeFile(char* buffer, char* filename, int numberOfSectors){
     char dir[512];
     char sectorBuf[512];
     int entry, i, j, sector, namefinish;
-   
+
     readSector(map, 1);
     readSector(dir,2);
 
@@ -327,7 +344,7 @@ void writeFile(char* buffer, char* filename, int numberOfSectors){
             dir[entry * 32 + i] = '\0';
         }
     }
-   
+
     for (j =0; j <numberOfSectors; j++){
         for (sector = 3; sector < 256; sector++)
             if(map[sector] == 0) {break;}
@@ -350,13 +367,13 @@ void writeFile(char* buffer, char* filename, int numberOfSectors){
 
     writeSector(map, 1);
     writeSector(dir,2);
-    
+
 }
 
 
 void handleTimerInterrupt(int segment, int sp){
     int dataseg;
-
+    int i;
     dataseg = setKernelDataSegment();
 
     if (currentProcess != -1)
@@ -379,4 +396,66 @@ void handleTimerInterrupt(int segment, int sp){
 
     /* Restore the selected process's saved stack pointer. */
     sp = processStackPointer[currentProcess];
+
+    for( i=0; i<8; i++){
+        putInMemory(0xb800,60*2+i*4,i+0x30);
+        if(processActive[i]==1)
+            putInMemory(0xb800,60*2+i*4+1,0x20);
+        else
+            putInMemory(0xb800,60*2+i*4+1,0);
+        }
+
+
+    restoreDataSegment(dataseg);
+    returnFromTimer(segment, sp);
+
+
+}
+
+void fillProcessTable()
+{
+    int i;
+    for (i = 0; i < 8; i++)
+    {
+        processActive[i] = 0;
+        processStackPointer[i] = 0xFF00;
+    }
+    currentProcess = -1;
+}
+
+void executeOnRoids(char* name){
+
+    int dataseg;
+    char buffer[13312];
+    int  sectorsRead;
+    int i;
+    int j;
+    int segment;
+
+   readFile(name, buffer, &sectorsRead);
+   if(sectorsRead == 0){
+        return;
+    }
+
+   dataseg = setKernelDataSegment();
+   for (i = 0; i < 8 ; i++){
+        if(processActive[i] == 0){   // looking for a free entry in processActive.
+          segment = (i + 2)* 0x1000;  // segment calculation.
+            break;
+            }
+   }
+    restoreDataSegment(dataseg);
+
+    if(i == 8 ){   // if i == 8 means table is full so we return
+        return;
+    }
+
+  for ( j = 0 ; j < sectorsRead * 512 ; j++){   // copying buffer into segment.
+        putInMemory(segment, j, buffer[j]);
+  }
+    initializeProgram(segment);
+    dataseg = setKernelDataSegment();  //professors solution to access global arrays.
+    processActive[i] = 1;           // marking the active process.
+    processStackPointer[i] = 0xff00;
+    restoreDataSegment(dataseg);
 }
