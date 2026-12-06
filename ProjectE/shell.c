@@ -59,6 +59,15 @@ int main()
             syscall(4, name, 0, 0);     /* only returns if it failed */
             print("Program not found\r\n");
         }
+        else if(isCommand(line, "exec2")){
+
+            if(getFileName(line, 5,name) == 0){
+
+               print("Usage: exec2 filename\r\n");
+                continue;
+               }
+                syscall(9,name,0,0);
+        }
         else if (isCommand(line, "dir"))
         {
             dir();
