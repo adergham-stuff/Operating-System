@@ -4,7 +4,7 @@
  * All I/O goes through syscall() -> interrupt 0x21.
  * main() must stay the FIRST function in this file.
  *
- * Commands: type, exec, dir, del, copy, create
+ * Commands: type, exec, dir, del, copy, create, kill
  */
 
 void print(char*);
@@ -92,6 +92,21 @@ int main()
                 print("File not found\r\n");
             else
                 syscall(8, buffer, name2, sectors); /* write copy */
+        }
+        else if (isCommand(line, "kill"))
+        {
+            /* the id is one digit, 0-7 */
+            if (getFileName(line, 4, name) != 1 || name[0] < '0' || name[0] > '7')
+            {
+                print("Usage: kill 0-7\r\n");
+                continue;
+            }
+            if (name[0] == '0')             /* process 0 is the shell itself */
+            {
+                print("Can't kill the shell\r\n");
+                continue;
+            }
+            syscall(9, name[0] - '0', 0, 0);        /* kill process */
         }
         else if (isCommand(line, "create"))
         {

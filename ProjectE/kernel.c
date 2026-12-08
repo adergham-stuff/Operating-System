@@ -23,6 +23,7 @@ int currentProcess = -1;
 int processStackPointer[8];
 int processActive[8];
 void fillProcessTable();
+void killProcess(int);
 int main()
 {
     char shellname[6];
@@ -217,6 +218,8 @@ void handleInterrupt21(int ax, int bx, int cx, int dx)
         deleteFile((char*)bx);
     else if (ax == 8)
         writeFile((char*)bx, (char*)cx, dx);
+    else if (ax == 9)
+        killProcess(bx);
     else
     {
         printChar('B'); printChar('a'); printChar('d'); printChar(' ');
@@ -438,5 +441,19 @@ void executeProgram(char* name){
     dataseg = setKernelDataSegment();  //professors solution to access global arrays.
     processActive[i] = 1;           // marking the active process.
     processStackPointer[i] = 0xff00;
+    restoreDataSegment(dataseg);
+}
+
+/* Project E step 6: kill process `id` (0-7). Marking its table entry
+ * inactive means the scheduler never picks it again. */
+void killProcess(int id)
+{
+    int dataseg;
+
+    if (id < 0 || id > 7)
+        return;
+
+    dataseg = setKernelDataSegment();       /* table lives in kernel data */
+    processActive[id] = 0;
     restoreDataSegment(dataseg);
 }
