@@ -23,6 +23,8 @@ int main()
     char buffer[13313];     /* max file size (13312) + room for a 0 */
     int sectors;
 
+    enableInterrupts();
+
     while (1)
     {
         print("SHELL> ");
@@ -56,17 +58,12 @@ int main()
                 print("Usage: exec filename\r\n");
                 continue;
             }
-            syscall(4, name, 0, 0);     /* only returns if it failed */
-            print("Program not found\r\n");
-        }
-        else if(isCommand(line, "exec2")){
-
-            if(getFileName(line, 5,name) == 0){
-
-               print("Usage: exec2 filename\r\n");
-                continue;
-               }
-                syscall(9,name,0,0);
+            sectors = 0;
+            syscall(3, name, buffer, &sectors);     /* does the file exist? */
+            if (sectors == 0)
+                print("Program not found\r\n");
+            else
+                syscall(4, name, 0, 0);             /* start it as a new process */
         }
         else if (isCommand(line, "dir"))
         {

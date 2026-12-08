@@ -1,10 +1,9 @@
+/* Andrew Dergham, Mason Andrade, Chris Felumero, Omar Mahmoud (project E) */
 
 main()
 {
     int i,j,k=1,l;
     char* msg="Number is 0\r\n";
-    enableInterrupts();
-
     enableInterrupts();
     for(i=0; i<100; i++)
     {

@@ -1,41 +1,32 @@
 #!/bin/bash
-# Andrew Dergham, Mason Andrade, Chris Felumero
-# Project C build script: builds the disk image, kernel, shell and test programs
+# Andrew Dergham, Mason Andrade, Chris Felumero, Omar Mahmoud
+# Project E build script: builds the disk image, kernel, shell and all user programs
 
-# 1. Create a raw blank disk image of 512KB (1000 sectors of 512 bytes)
+# 1. blank 512KB disk (1000 sectors) + bootloader in sector 0
 dd if=/dev/zero of=diskc.img bs=512 count=1000
-
-# 2. Assemble the bootloader using NASM
 nasm bootload.asm
-
-# 3. Write the assembled bootloader to the very beginning (sector 0) of the disk image
 dd if=bootload of=diskc.img bs=512 conv=notrunc seek=0
 
-# 4. Compile the host-side utility used to copy files into the disk image
+# 2. host-side utility that copies files onto the disk image
 gcc -o loadFile loadFile.c
 
-# 5. Compile the Kernel:
-# Assemble the assembly part
+# 3. kernel (kernel.asm now has the timer + process routines)
 as86 -o kernel_asm.o kernel.asm
-# Compile the C part
 bcc -ansi -c -o kernel_c.o kernel.c
-# Link them together into a single kernel binary
 ld86 -d -o kernel kernel_c.o kernel_asm.o
 
-# 6. Compile User Programs (shell and two test programs):
-# Assemble the shared user library
+# 4. user programs, all linked with userlib.asm (syscall + enableInterrupts)
 as86 -o userlib.o userlib.asm
-# Loop through each program to compile and link with the user library
-for p in shell tstpr1 tstpr2; do
+for p in shell tstpr1 tstpr2 number letter; do
     bcc -ansi -c -o $p.o $p.c
     ld86 -d -o $p $p.o userlib.o
 done
 
-# 7. Finalize the disk image:
-# Use the loadFile utility to place the compiled binaries into the disk image.
-# Files are placed sequentially starting after the bootloader.
+# 5. put everything on the disk (kernel first so it lands at sector 3)
 ./loadFile kernel
 ./loadFile shell
 ./loadFile tstpr1
 ./loadFile tstpr2
+./loadFile number
+./loadFile letter
 ./loadFile message.txt

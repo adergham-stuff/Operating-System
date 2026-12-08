@@ -1,10 +1,11 @@
-;Andrew Dergham, Mason Andrade, Chris Felumero
+;Andrew Dergham, Mason Andrade, Chris Felumero, Omar Mahmoud (project E)
 ;userlib.asm
 ;Margaret Black, 2019
 
 ;userlib.asm contains assembly functions for user programs such as shell
 
 	.global _syscall
+	.global _enableInterrupts
 
 ;void syscall (int AX, int BX, int CX, int DX)
 _syscall:
@@ -16,4 +17,10 @@ _syscall:
 	mov dx,[bp+10]
 	int #0x21
 	pop bp
+	ret
+
+;void enableInterrupts()
+;call at the beginning of programs.  allows timer preemption
+_enableInterrupts:
+	sti
 	ret

@@ -22,7 +22,6 @@ void handleTimerInterrupt(int segment, int sp);
 int currentProcess = -1;
 int processStackPointer[8];
 int processActive[8];
-void executeOnRoids(char* name);
 void fillProcessTable();
 int main()
 {
@@ -38,9 +37,9 @@ int main()
     shellname[4] = 'l';
     shellname[5] = '\0';
 
-    /* load and run the shell; this call never returns */
+    /* set up the process table, load the shell, then start the timer */
     fillProcessTable();
-    interrupt(0x21, 9, shellname, 0, 0);
+    interrupt(0x21, 4, shellname, 0, 0);
     makeTimerInterrupt(); // making sure shell is loaded before the scheduler starts looking
     
     while (1) {}
@@ -159,24 +158,6 @@ void readFile(char* name, char* buffer, int* sectorsRead)
     }
 }
 
-/* Load program `name` into segment 0x2000 and jump to it.
- * Only returns if the program could not be found. */
-void executeProgram(char* name)
-{
-    char buffer[13312];
-    int sectorsRead;
-    int i;
-
-    readFile(name, buffer, &sectorsRead);
-    if (sectorsRead == 0)
-        return;                             /* caller reports the error */
-
-    for (i = 0; i < sectorsRead * 512; i++)
-        putInMemory(0x2000, i, buffer[i]);
-
-    launchProgram(0x2000);
-}
-
 /* Program finished: go back to the shell.
  * "shell" is built on the stack, NOT written as a string literal, because
  * literals live in the data segment of whichever program is running, and
@@ -236,8 +217,6 @@ void handleInterrupt21(int ax, int bx, int cx, int dx)
         deleteFile((char*)bx);
     else if (ax == 8)
         writeFile((char*)bx, (char*)cx, dx);
-    else if (ax == 9)
-        executeOnRoids((char*)bx);
     else
     {
         printChar('B'); printChar('a'); printChar('d'); printChar(' ');
@@ -423,7 +402,9 @@ void fillProcessTable()
     currentProcess = -1;
 }
 
-void executeOnRoids(char* name){
+/* Project E: load `name` into a free segment, mark it active and return.
+ * The timer interrupt starts it running. */
+void executeProgram(char* name){
 
     int dataseg;
     char buffer[13312];

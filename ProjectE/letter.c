@@ -1,9 +1,8 @@
+/* Andrew Dergham, Mason Andrade, Chris Felumero, Omar Mahmoud (project E) */
 main()
 {
     int i,j,k=1,l;
     char* msg="Letter is A\r\n";
-    enableInterrupts();
-
     enableInterrupts();
     for(i=0; i<26; i++)
     {
