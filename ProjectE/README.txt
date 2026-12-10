@@ -38,19 +38,25 @@ Andrew Dergham, Mason Andrade, Chris Felumero, Omar Mahmoud
   writeSector(), deleteFile() and writeFile() for changing the disk.
 
   Project E (new)
+  Mason
   Step 1  handleTimerInterrupt() runs on every timer tick (interrupt 8) and ends with returnFromTimer().
+  Mason
   Step 2  Process table: processActive[8], processStackPointer[8] and currentProcess.
           fillProcessTable() sets every entry inactive with a stack pointer of 0xff00 and currentProcess to -1.
           Segment 0x2000 is entry 0 and 0x9000 is entry 7, so segment = (entry + 2) * 0x1000.
+  Omar
   Step 3  executeProgram() was rewritten. It reads the file, finds a free process table entry, copies the
           program into that segment, calls initializeProgram() and marks the entry active. It returns right away
           and the timer starts the program later. The table is only touched between setKernelDataSegment() and
           restoreDataSegment(), because the data segment belongs to the caller during an interrupt 0x21 call.
+  Andrew
   Step 4  Scheduler (round robin) inside handleTimerInterrupt(): save the stack pointer of the current process,
           move to the next active entry, then return to it with returnFromTimer(). It also draws the active
           process numbers at the top right of the screen.
+  Omar
   Step 5  main() calls makeTimerInterrupt() only after the shell is loaded. terminate() now marks the calling
           process inactive and waits for the timer to switch away, instead of reloading the shell.
+  Chris
   Step 6  killProcess(id) marks a process inactive so it is never scheduled again (interrupt 0x21, AX=9, BX=id).
 
 - shell.c
